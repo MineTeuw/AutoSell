@@ -1,0 +1,132 @@
+# Ender's AutoSell
+
+A Vercel-ready Next.js app for selling DonutSMP coins for Litecoin (LTC) or Solana (SOL) through AutoSell's API.
+
+Visitors can browse live rates, limits and anonymous recent payouts on the marketing page. To sell, they create a free account, link their DonutSMP Minecraft usernames with payout wallets, and use a private dashboard to get in-game `/pay` commands, follow payouts live and review their own transaction history.
+
+## Features
+
+- **Marketing page** — live rate, limits, coin availability and recent payouts (coin, amount and time only — never usernames), how-it-works and FAQ.
+- **Accounts** — username + password sign up, sign in and sign out, with session cookies.
+- **Dashboard** — quick-sell wizard (linked username → coin → amount → payment command), live order tracking, transaction history with username filter, and a username/wallet manager.
+- **Linked Minecraft usernames (payment first)** — each username is linked to one account and one wallet per coin (LTC/SOL). To link a new username, the player must first make a real in-game payment from that username (a real sale paid to the saved wallet); AutoSell's `/pay` verification-code flow is still handled when AutoSell requires it. Wallet edits for a username you already own are immediate.
+- **Privacy** — usernames and sales history are only returned to the signed-in owner. There is no public transaction lookup, and public activity never includes usernames.
+- **Real instructions only** — selling always checks a fresh live status first and never creates a payment command while AutoSell is not buying. No transactions, prices or statuses are simulated.
+
+## Tech stack
+
+- Next.js `16.5.2` (App Router) + React `19.3.1` + TypeScript
+- Custom CSS in `app/styles/`
+- Upstash Redis (`@upstash/redis`, REST API) for accounts, sessions, linked usernames, payment claims and rate limits — with an in-memory fallback for local `npm run dev`
+- `lucide-react` icons, `server-only` for server modules
+
+## Local development
+
+Requirements: Node.js `>= 20.9.0`.
+
+```bash
+npm install
+# create .env.local containing at least:
+# AUTOSELL_API_KEY=asx_your_api_key_here
+npm run dev
+```
+
+Open http://localhost:3000.
+
+When `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` are not set, `npm run dev` uses a temporary in-memory store (data resets whenever the dev server restarts). To use a real Upstash Redis database in development, create one at https://console.upstash.com and add both variables to `.env.local`.
+
+### Production build locally
+
+`next start` runs with `NODE_ENV=production`, so Upstash credentials are required (the in-memory fallback is refused in production):
+
+```bash
+# in .env.local (or your shell):
+# UPSTASH_REDIS_REST_URL=https://your-db.upstash.io
+# UPSTASH_REDIS_REST_TOKEN=your_upstash_rest_token
+npm run build
+npm start
+```
+
+## Environment variables
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `AUTOSELL_API_KEY` | Yes | AutoSell upstream API key. **Server-side only** — never prefix with `NEXT_PUBLIC_`. |
+| `UPSTASH_REDIS_REST_URL` | Production (optional in `npm run dev`) | Upstash Redis REST URL, e.g. `https://<db>.upstash.io`. |
+| `UPSTASH_REDIS_REST_TOKEN` | Production (optional in `npm run dev`) | Upstash Redis REST token. |
+| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | No | Accepted aliases (used by the Vercel Upstash/KV marketplace integration). |
+| `AUTOSELL_API_BASE_URL` | No | Server-side override of the upstream API base URL (staging / local mock testing). Leave unset in production. |
+
+See `.env.example`. Put local secrets in `.env.local` — it is git-ignored.
+
+## Deploying to Vercel
+
+1. Create an Upstash Redis database (free tier works): in the [Upstash console](https://console.upstash.com) choose **Create Database**, or in Vercel open **Storage / Marketplace → Upstash for Redis** and connect it to the project.
+2. Push this repository to GitHub and import it in Vercel (or run `vercel`).
+3. Add the environment variables in **Project → Settings → Environment Variables** (for Production, Preview and Development as needed):
+   - `AUTOSELL_API_KEY`
+   - `UPSTASH_REDIS_REST_URL`
+   - `UPSTASH_REDIS_REST_TOKEN`
+   (If you connected Upstash through the Vercel Marketplace, `KV_REST_API_URL` / `KV_REST_API_TOKEN` are read automatically.)
+4. Deploy. Keys (`eas:*`) are created on first use — no schema or migration step is required.
+
+Build command: `npm run build` · Start command: `npm start` · Node.js `>= 20.9.0`.
+
+## Security
+
+- **Passwords** — hashed with Node `crypto.scrypt` (`N=32768, r=8, p=1`, 64-byte key, random 16-byte salt). Plain-text passwords are never stored or logged.
+- **Sessions** — random 256-bit tokens in an `httpOnly`, `SameSite=Lax`, `Secure` (in production) cookie named `enders_autosell_session`. Only the SHA-256 hash of a token is stored. Sessions last 30 days, are renewed for active users and capped at 12 per account.
+- **Login protection** — generic "Invalid username or password" errors, timing-equalised unknown-user checks, and account lockout for 15 minutes after 5 failed attempts. IP-based rate limits apply to signup (`8/hour`) and login (`20/15 min`).
+- **CSRF** — every state-changing request (POST/PUT/DELETE) must include the header `X-Requested-With: enders-autosell` (added automatically by `apiFetch`) and, when sent by the browser, a same-origin `Origin` / `Sec-Fetch-Site`.
+- **Rate limiting** — Upstash Redis fixed-window limits (`INCR` + `PEXPIRE`) work across serverless instances for signup, login, username lookups (`40/min`), username/wallet writes (`15/10 min`), coin changes (`30/10 min`), unlinking (`15/10 min`) and sells (`20/min`). Hot public endpoints (`/api/status`, `/api/activity`) also use an in-memory limiter. `429` responses include `Retry-After`.
+- **Authorization** — `/api/igns`, `/api/sales`, `/api/sales/[id]` and `/api/sell` require a session. Sales and history are filtered to IGNs linked to the signed-in account; other accounts' records return `404`.
+- **Headers** — `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Strict-Transport-Security`; `/api/*` responses are `no-store`.
+- **Secrets** — the AutoSell API key is only read in `lib/server/autosell.ts` on the server; the browser only calls same-origin `/api/*` routes.
+
+## API surface (same-origin)
+
+| Route | Auth | Notes |
+| --- | --- | --- |
+| `GET /api/status` | Public (fresh requires session) | Live AutoSell status, cached 3s. `?fresh=1` forces an upstream check. |
+| `GET /api/activity` | Public | Recent paid payouts: coin, amount, crypto amount, USD, time. No usernames. |
+| `POST /api/auth/signup` | Public | Create account + session. |
+| `POST /api/auth/login` | Public | Sign in + session. |
+| `POST /api/auth/logout` | Session | Destroy current session. |
+| `GET /api/igns` | Session | List own linked usernames; `?ign=` checks one username (and auto-links once the required payment has arrived) without exposing other accounts' wallets. |
+| `POST /api/igns` | Session | Register the wallet through AutoSell and start linking: new usernames return `status: "payment_required"` with the exact in-game `/pay` command (or `verification_required` when AutoSell asks for its code first). Only owned usernames update immediately. |
+| `DELETE /api/igns/[ign]` | Session | Unlink own username from the account and AutoSell. |
+| `PUT /api/igns/[ign]/coin` | Session | Change the preferred payout coin for an owned username. |
+| `POST /api/sell` | Session | Fresh status check → upstream `POST /sell`; returns a payment command only when `buying:true`. Supports `Idempotency-Key`. |
+| `GET /api/sales` | Session | Own sales: `?ign=&since=&coin=` for live tracking, `?ign=` history, or `?limit=` recent across own IGNs. |
+| `GET /api/sales/[id]` | Session | One sale, only if it belongs to an owned username. |
+
+## Project structure
+
+```
+app/
+  page.tsx                 Marketing landing page
+  login/, signup/          Account pages
+  dashboard/               Signed-in dashboard (server component shell)
+  api/                     Route handlers (auth, igns, sell, sales, status, activity)
+  styles/                  base, sell, tracker, sections, auth, dashboard, responsive
+components/
+  auth/                    Login/signup forms and aside
+  dashboard/               Dashboard client, quick sell, username manager, history
+  sell/                    Shared wizard steps, verification card, order tracker
+  ...                      Landing sections and shared brand/icon components
+hooks/                     useTrackedOrders, useSellInstructions, useCooldown, useNow
+lib/
+  server/                  Server-only: db, auth, security, account-igns, autosell, http
+  ...                      Shared types, formatting, validation, API client
+public/                    Static assets (logo at /ender-autosell.webp)
+```
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Production build |
+| `npm start` | Start the production server |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript check (`tsc --noEmit`) |
