@@ -1,6 +1,6 @@
 # Ender's AutoSell
 
-A Vercel-ready Next.js app for selling DonutSMP coins for Litecoin (LTC) or Solana (SOL) through AutoSell's API.
+A Veercel-ready Next.js app for selling DonutSMP coins for Litecoin (LTC) or Solana (SOL) through AutoSell's API.
 
 Visitors can browse live rates, limits and anonymous recent payouts on the marketing page. To sell, they create a free account, link their DonutSMP Minecraft usernames with payout wallets, and use a private dashboard to get in-game `/pay` commands, follow payouts live and review their own transaction history.
 
