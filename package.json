@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "env:pull": "npx --yes vercel@latest env pull .env.local --yes"
   },
   "dependencies": {
     "@upstash/redis": "^1.41.1",

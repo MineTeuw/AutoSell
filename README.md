@@ -17,7 +17,7 @@ Visitors can browse live rates, limits and anonymous recent payouts on the marke
 
 - Next.js `16.5.2` (App Router) + React `19.3.1` + TypeScript
 - Custom CSS in `app/styles/`
-- Upstash Redis (`@upstash/redis`, REST API) for accounts, sessions, linked usernames, payment claims and rate limits — with an in-memory fallback for local `npm run dev`
+- Upstash Redis (`@upstash/redis`, REST API) for accounts, sessions, linked usernames, payment claims and rate limits — auto-detects the database connected to your Vercel project, with an in-memory fallback for local `npm run dev`
 - `lucide-react` icons, `server-only` for server modules
 
 ## Local development
@@ -33,7 +33,14 @@ npm run dev
 
 Open http://localhost:3000.
 
-When `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` are not set, `npm run dev` uses a temporary in-memory store (data resets whenever the dev server restarts). To use a real Upstash Redis database in development, create one at https://console.upstash.com and add both variables to `.env.local`.
+When no Upstash credentials are found, `npm run dev` uses a temporary in-memory store (data resets whenever the dev server restarts). To use the database already connected in Vercel locally, link the project once and pull its variables (or run `npm run env:pull`):
+
+```bash
+npx vercel link
+npm run env:pull   # writes the Vercel Development variables into .env.local
+```
+
+Make sure the Upstash store is connected to the project's **Development** environment (Vercel: project → Storage → your Upstash store → Connect Project). You can also set `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` manually in `.env.local`.
 
 ### Production build locally
 
@@ -52,23 +59,24 @@ npm start
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `AUTOSELL_API_KEY` | Yes | AutoSell upstream API key. **Server-side only** — never prefix with `NEXT_PUBLIC_`. |
-| `UPSTASH_REDIS_REST_URL` | Production (optional in `npm run dev`) | Upstash Redis REST URL, e.g. `https://<db>.upstash.io`. |
-| `UPSTASH_REDIS_REST_TOKEN` | Production (optional in `npm run dev`) | Upstash Redis REST token. |
-| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | No | Accepted aliases (used by the Vercel Upstash/KV marketplace integration). |
+| Upstash database | Production (optional in `npm run dev`) | **No manual setup on Vercel** — connecting an Upstash Redis store to the project injects the credentials and the app finds them automatically. Locally, run `npm run env:pull` or set one of the pairs below. |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | No | Standard Upstash REST pair (highest priority). |
+| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | No | Vercel Marketplace / KV names, detected automatically. |
+| `<PREFIX>_KV_REST_API_URL` / `<PREFIX>_KV_REST_API_TOKEN` | No | Custom-prefixed Vercel connection names, detected automatically. |
+| `<PREFIX>_UPSTASH_REDIS_REST_URL` / `<PREFIX>_UPSTASH_REDIS_REST_TOKEN` | No | Custom-prefixed Upstash names, detected automatically. |
+| `KV_PRD_REST_API_URL` / `KV_PRD_REST_API_TOKEN` and other `<PREFIX>_REST_API_URL` / `<PREFIX>_REST_API_TOKEN` pairs | No | Older Vercel KV custom prefixes, detected automatically when pointing at Upstash. |
+| `REDIS_URL` / `KV_URL` (or prefixed variants) | No | Last-resort fallback for managed Upstash hosts: the REST URL and token are derived from the connection URL. |
 | `AUTOSELL_API_BASE_URL` | No | Server-side override of the upstream API base URL (staging / local mock testing). Leave unset in production. |
 
-See `.env.example`. Put local secrets in `.env.local` — it is git-ignored.
+See `.env.example`. Put local secrets in `.env.local` — it is git-ignored. When the app starts using the database it logs `Using the Upstash Redis database from <VARIABLE NAMES>` (never the URL token or credentials), so you can confirm which connection was picked up.
 
 ## Deploying to Vercel
 
-1. Create an Upstash Redis database (free tier works): in the [Upstash console](https://console.upstash.com) choose **Create Database**, or in Vercel open **Storage / Marketplace → Upstash for Redis** and connect it to the project.
+1. Connect an Upstash Redis database to the project: Vercel dashboard → **Storage** → your Upstash store → **Connect Project** (choose Production, Preview and Development). If you do not have one yet, create **Upstash for Redis** from the Vercel Marketplace, or pick an existing database in the [Upstash console](https://console.upstash.com). Do not rename or copy the generated variables — the app reads them automatically, even when a custom prefix is used.
 2. Push this repository to GitHub and import it in Vercel (or run `vercel`).
-3. Add the environment variables in **Project → Settings → Environment Variables** (for Production, Preview and Development as needed):
-   - `AUTOSELL_API_KEY`
-   - `UPSTASH_REDIS_REST_URL`
-   - `UPSTASH_REDIS_REST_TOKEN`
-   (If you connected Upstash through the Vercel Marketplace, `KV_REST_API_URL` / `KV_REST_API_TOKEN` are read automatically.)
-4. Deploy. Keys (`eas:*`) are created on first use — no schema or migration step is required.
+3. Add only `AUTOSELL_API_KEY` in **Project → Settings → Environment Variables** (for Production and Preview as needed). No database variables are needed on Vercel.
+4. Deploy (or redeploy if the store was connected after the last deployment, so the new environment variables are available). Keys (`eas:*`) are created on first use — no schema or migration step is required.
+5. For local development against the same database, run `npx vercel link` then `npm run env:pull` once.
 
 Build command: `npm run build` · Start command: `npm start` · Node.js `>= 20.9.0`.
 

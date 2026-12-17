@@ -6,10 +6,15 @@ import { createHash } from "node:crypto";
 /**
  * Persistence layer backed by Upstash Redis (REST API).
  *
- * Production (Vercel): set UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN
- * (KV_REST_API_URL + KV_REST_API_TOKEN from the Vercel marketplace integration also work).
+ * On Vercel no manual copying is needed: connecting an Upstash Redis store to the project
+ * injects the credentials as environment variables and the resolver below picks them up.
+ * It understands the standard names (UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN),
+ * the Vercel KV names (KV_REST_API_URL / KV_REST_API_TOKEN) and the custom-prefixed names
+ * Vercel generates when a connection uses a prefix (for example
+ * MYAPP_KV_REST_API_URL / MYAPP_KV_REST_API_TOKEN). A managed Upstash REDIS_URL / KV_URL is
+ * also accepted as a last resort because it carries the REST token as its password.
  *
- * Local development: when those variables are missing, an in-memory store is used so
+ * Local development: when no credentials are present, an in-memory store is used so
  * `npm run dev` / `npm start` keep working without extra setup. In-memory data resets on
  * restart and is never shared between processes, so production refuses to start without Upstash.
  */
@@ -205,34 +210,153 @@ class MemoryStore implements KeyValueStore {
 const storeGlobals = globalThis as unknown as {
   __endersAutosellStore?: KeyValueStore;
   __endersAutosellStoreWarned?: boolean;
+  __endersAutosellStoreAnnounced?: boolean;
 };
 
-function readUpstashConfig(): { url: string; token: string } | null {
-  const url = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "").trim();
-  const token = (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "").trim();
-  if (url && token) return { url, token };
+export interface UpstashConfig {
+  url: string;
+  token: string;
+  /** Environment variable names the credentials were read from (safe to log). */
+  source: string;
+}
+
+const STANDARD_REST_PAIRS: ReadonlyArray<readonly [string, string]> = [
+  ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"],
+  ["KV_REST_API_URL", "KV_REST_API_TOKEN"],
+];
+
+/** Vercel prepends a custom connection prefix to these suffixes, e.g. MYAPP_KV_REST_API_URL. */
+const PREFIXED_REST_PAIRS: ReadonlyArray<readonly [string, string]> = [
+  ["_KV_REST_API_URL", "_KV_REST_API_TOKEN"],
+  ["_UPSTASH_REDIS_REST_URL", "_UPSTASH_REDIS_REST_TOKEN"],
+];
+
+function normalizeRestUrl(value: string | undefined): string | null {
+  const raw = value?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    return raw.replace(/\/+$/, "");
+  } catch {
+    return null;
+  }
+}
+
+function readRestPair(env: NodeJS.ProcessEnv, urlName: string, tokenName: string): UpstashConfig | null {
+  const url = normalizeRestUrl(env[urlName]);
+  const token = env[tokenName]?.trim();
+  if (!url || !token) return null;
+  return { url, token, source: `${urlName} + ${tokenName}` };
+}
+
+function isUpstashRestHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host.endsWith(".upstash.io") ||
+    host.endsWith(".redis.vercel-storage.com")
+  );
+}
+
+function readManagedRedisUrl(env: NodeJS.ProcessEnv, name: string): UpstashConfig | null {
+  const raw = env[name]?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "redis:" && parsed.protocol !== "rediss:") return null;
+    const host = parsed.hostname.toLowerCase();
+    // Only managed Upstash / former Vercel KV hosts expose the matching REST API.
+    if (!host.endsWith(".upstash.io") && !host.endsWith(".redis.vercel-storage.com")) return null;
+    const token = decodeURIComponent(parsed.password || "");
+    if (!token) return null;
+    return { url: `https://${parsed.hostname}`, token, source: name };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Finds Upstash Redis credentials in the environment, in priority order:
+ * standard names, Vercel custom-prefixed names, older KV-style prefixed names,
+ * then a managed REDIS_URL / KV_URL whose password is the REST token.
+ */
+export function resolveUpstashConfig(env: NodeJS.ProcessEnv = process.env): UpstashConfig | null {
+  for (const [urlName, tokenName] of STANDARD_REST_PAIRS) {
+    const config = readRestPair(env, urlName, tokenName);
+    if (config) return config;
+  }
+
+  const prefixes = new Set<string>();
+  for (const name of Object.keys(env)) {
+    for (const [urlSuffix] of PREFIXED_REST_PAIRS) {
+      if (name.length > urlSuffix.length && name.endsWith(urlSuffix)) {
+        prefixes.add(name.slice(0, -urlSuffix.length));
+      }
+    }
+  }
+  for (const prefix of [...prefixes].sort()) {
+    for (const [urlSuffix, tokenSuffix] of PREFIXED_REST_PAIRS) {
+      const config = readRestPair(env, `${prefix}${urlSuffix}`, `${prefix}${tokenSuffix}`);
+      if (config) return config;
+    }
+  }
+
+  // Older Vercel KV connections used names such as KV_PRD_REST_API_URL / KV_PRD_REST_API_TOKEN.
+  const restUrlNames = Object.keys(env)
+    .filter((name) => name.endsWith("_REST_API_URL"))
+    .sort();
+  for (const urlName of restUrlNames) {
+    const tokenName = `${urlName.slice(0, -"_REST_API_URL".length)}_REST_API_TOKEN`;
+    const config = readRestPair(env, urlName, tokenName);
+    if (!config) continue;
+    try {
+      if (isUpstashRestHost(new URL(config.url).hostname)) return config;
+    } catch {
+      // normalizeRestUrl already validated the URL; ignore unexpected parsing failures.
+    }
+  }
+
+  // Last resort: a managed Upstash REDIS_URL / KV_URL carries the REST token as its password.
+  const directRedisNames = ["REDIS_URL", "KV_URL"].filter((name) => env[name]?.trim());
+  const prefixedRedisNames = Object.keys(env)
+    .filter((name) => name !== "REDIS_URL" && name !== "KV_URL")
+    .filter((name) => name.endsWith("_REDIS_URL") || name.endsWith("_KV_URL"))
+    .sort();
+  for (const name of [...directRedisNames, ...prefixedRedisNames]) {
+    const config = readManagedRedisUrl(env, name);
+    if (config) return config;
+  }
+
   return null;
 }
 
 function getStore(): KeyValueStore {
   if (storeGlobals.__endersAutosellStore) return storeGlobals.__endersAutosellStore;
 
-  const config = readUpstashConfig();
+  const config = resolveUpstashConfig();
   if (config) {
+    if (!storeGlobals.__endersAutosellStoreAnnounced) {
+      storeGlobals.__endersAutosellStoreAnnounced = true;
+      // Only the variable names are logged, never the URL token or the credentials themselves.
+      console.info(`[enders-autosell] Using the Upstash Redis database from ${config.source}.`);
+    }
     storeGlobals.__endersAutosellStore = createUpstashStore(config.url, config.token);
     return storeGlobals.__endersAutosellStore;
   }
 
   if (process.env.NODE_ENV === "production") {
     throw new Error(
-      "Upstash Redis is not configured. Add UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN to the environment.",
+      "Upstash Redis is not configured. Connect the Upstash database to this Vercel project (Storage → Connect Project) and redeploy, or set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN. Vercel's KV_REST_API_URL/KV_REST_API_TOKEN names and custom-prefixed variants are detected automatically.",
     );
   }
 
   if (!storeGlobals.__endersAutosellStoreWarned) {
     storeGlobals.__endersAutosellStoreWarned = true;
     console.warn(
-      "[enders-autosell] UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN are not set — using an in-memory dev store. Data resets on restart.",
+      "[enders-autosell] No Upstash Redis credentials found — using an in-memory dev store. Data resets on restart. To use the database connected in Vercel locally, run `npx vercel env pull .env.local` once (or set UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN).",
     );
   }
   storeGlobals.__endersAutosellStore = new MemoryStore();
