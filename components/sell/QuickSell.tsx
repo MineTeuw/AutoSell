@@ -5,7 +5,6 @@ import {
   Check,
   CircleAlert,
   HelpCircle,
-  Loader2,
   Plus,
   ShieldCheck,
   Sparkles,
@@ -35,14 +34,14 @@ import type { Coin, LinkedIgn, PaymentPlan, TrackedOrder } from "@/lib/types";
 import { DiscordIcon } from "../Brand";
 import { CoinIcon } from "../CoinIcon";
 import { useStatus } from "../StatusProvider";
-import { AmountStep } from "../sell/AmountStep";
-import { OrderTracker } from "../sell/OrderTracker";
-import { SellStep } from "../sell/SellStep";
+import { AmountStep } from "./AmountStep";
+import { OrderTracker } from "./OrderTracker";
+import { SellStep } from "./SellStep";
 
 type Step = 1 | 2 | 3;
 
 const STEP_ITEMS: Array<{ step: Step; label: string }> = [
-  { step: 1, label: "Username & coin" },
+  { step: 1, label: "Account & coin" },
   { step: 2, label: "Amount" },
   { step: 3, label: "Payment command" },
 ];
@@ -62,18 +61,23 @@ function preferredCoin(record: LinkedIgn): Coin | null {
   return null;
 }
 
-export function DashboardSell({
+export function QuickSell({
   accountId,
   username,
   igns,
   tracked,
-  onManageIgns,
+  onAddAccount,
+  onEditWallets,
+  focusIgn = null,
 }: {
   accountId: string;
   username: string;
   igns: LinkedIgn[];
   tracked: TrackedOrdersApi;
-  onManageIgns: () => void;
+  onAddAccount: (coin?: Coin) => void;
+  onEditWallets: (record: LinkedIgn, coin?: Coin) => void;
+  /** Select this account as soon as it appears (after linking a new one). */
+  focusIgn?: string | null;
 }) {
   const { status, connection } = useStatus();
   const cooldown = useCooldown();
@@ -167,6 +171,22 @@ export function DashboardSell({
     setSelectedIgn(first.ign);
     setCoin(preferredCoin(first));
   }, [activeOrder, igns, selectedIgn]);
+
+  // Select a newly linked account once it appears in the list.
+  const lastFocusRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusIgn) return;
+    if (lastFocusRef.current === focusIgn) return;
+    const record = igns.find((item) => item.ign.toLowerCase() === focusIgn.toLowerCase());
+    if (!record) return;
+    if (activeOrder || submitting) return;
+    lastFocusRef.current = focusIgn;
+    setSelectedIgn(record.ign);
+    setCoin(preferredCoin(record));
+    setAmountInput("");
+    clearErrors();
+    setStep(1);
+  }, [activeOrder, clearErrors, focusIgn, igns, submitting]);
 
   // If the selected username gets unlinked, clear the selection.
   useEffect(() => {
@@ -291,7 +311,7 @@ export function DashboardSell({
     setAmountInput("");
     setSellError(null);
     clearErrors();
-    window.setTimeout(() => scrollToElement("sell", "start"), 60);
+    window.setTimeout(() => scrollToElement("quick-sell", "start"), 60);
   };
 
   const handleRefreshOrder = useCallback(
@@ -336,14 +356,14 @@ export function DashboardSell({
   const noIgns = igns.length === 0;
 
   return (
-    <section className="dash-block" id="sell" aria-labelledby="dash-sell-title">
+    <section className="dash-block" id="quick-sell" aria-labelledby="quick-sell-title">
       <div className="dash-block-head">
         <div>
-          <h2 className="dash-block-title" id="dash-sell-title">
+          <h2 className="dash-block-title" id="quick-sell-title">
             Quick sell
           </h2>
           <p className="dash-block-desc">
-            Pick a username, coin and amount to get your payment command.
+            Pick an account, coin and amount to get your payment command.
           </p>
         </div>
         <span className={`live-pill live-${live.tone}`}>
@@ -373,9 +393,9 @@ export function DashboardSell({
           {displayStep === 1 ? (
             <div className="step-body step-anim" key="dash-step-1">
               <div className="step-head">
-                <p className="step-kicker">Step 01 · Username &amp; coin</p>
+                <p className="step-kicker">Step 01 · Account &amp; coin</p>
                 <h3 className="step-title">Who are you selling from?</h3>
-                <p className="step-desc">Only linked usernames. Wallets are filled in automatically.</p>
+                <p className="step-desc">Only linked accounts. Wallets are filled in automatically.</p>
               </div>
 
               {noIgns ? (
@@ -383,10 +403,10 @@ export function DashboardSell({
                   <span className="dash-empty-icon" aria-hidden="true">
                     <UserRound size={24} />
                   </span>
-                  <p className="dash-empty-title">Link a Minecraft username first</p>
-                  <p className="dash-empty-desc">Add your DonutSMP username and payout wallet to start selling.</p>
-                  <button type="button" className="btn btn-primary btn-md" onClick={onManageIgns}>
-                    <Plus size={17} /> Link a username
+                  <p className="dash-empty-title">Add a Minecraft account first</p>
+                  <p className="dash-empty-desc">Link your DonutSMP account and payout wallet to start selling.</p>
+                  <button type="button" className="btn btn-primary btn-md" onClick={() => onAddAccount()}>
+                    <Plus size={17} /> Add account
                   </button>
                 </div>
               ) : (
@@ -394,9 +414,9 @@ export function DashboardSell({
                   <div className="dash-picker-grid">
                     <div>
                       <div className="dash-picker-label">
-                        Minecraft username <span>{igns.length} linked</span>
+                        Minecraft account <span>{igns.length} linked</span>
                       </div>
-                      <div className="dash-ign-list" role="listbox" aria-label="Linked Minecraft usernames">
+                      <div className="dash-ign-list" role="listbox" aria-label="Linked Minecraft accounts">
                         {igns.map((record) => {
                           const selected = record.ign.toLowerCase() === selectedIgn.toLowerCase();
                           const wallets = SUPPORTED_COINS.filter((c) => Boolean(record.addresses?.[c]));
@@ -429,6 +449,20 @@ export function DashboardSell({
                             </button>
                           );
                         })}
+                        <button
+                          type="button"
+                          className="dash-ign-option dash-ign-add"
+                          onClick={() => onAddAccount()}
+                          disabled={submitting || Boolean(activeOrder)}
+                        >
+                          <span className="dash-ign-avatar" aria-hidden="true">
+                            <Plus size={17} />
+                          </span>
+                          <span className="dash-ign-copy">
+                            <span className="dash-ign-name">Add another account</span>
+                            <span className="dash-ign-wallets">Link a new IGN and payout wallet</span>
+                          </span>
+                        </button>
                       </div>
                     </div>
 
@@ -491,9 +525,30 @@ export function DashboardSell({
                           <span>
                             Payout wallet <strong className="mono" title={selectedWallet}>{shortAddress(selectedWallet, 10, 8)}</strong>
                           </span>
-                          <button type="button" className="btn btn-ghost btn-xs" onClick={onManageIgns}>
-                            <Wallet size={13} /> Edit wallets
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-xs"
+                            onClick={() => onEditWallets(selectedRecord, coin)}
+                            disabled={submitting || Boolean(activeOrder)}
+                          >
+                            <Wallet size={13} /> Edit wallet
                           </button>
+                        </div>
+                      ) : null}
+
+                      {selectedRecord ? (
+                        <div className="dash-wallet-actions">
+                          {SUPPORTED_COINS.filter((candidate) => !selectedRecord.addresses?.[candidate]).map((candidate) => (
+                            <button
+                              key={candidate}
+                              type="button"
+                              className="btn btn-ghost btn-xs"
+                              onClick={() => onEditWallets(selectedRecord, candidate)}
+                              disabled={submitting || Boolean(activeOrder)}
+                            >
+                              <Plus size={13} /> Add {COIN_META[candidate].name} ({candidate}) wallet
+                            </button>
+                          ))}
                         </div>
                       ) : null}
                     </div>
@@ -518,8 +573,13 @@ export function DashboardSell({
                   ) : null}
 
                   <div className="step-footer">
-                    <button type="button" className="btn btn-ghost btn-md" onClick={onManageIgns}>
-                      <Plus size={16} /> Manage usernames
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-md"
+                      onClick={() => onAddAccount()}
+                      disabled={submitting || Boolean(activeOrder)}
+                    >
+                      <Plus size={16} /> Add account
                     </button>
                     <button
                       type="button"
@@ -548,7 +608,7 @@ export function DashboardSell({
               onBack={() => setStep(1)}
               onContinue={handleAmountContinue}
               kicker="Step 02 · Amount"
-              backLabel="Back to username & coin"
+              backLabel="Back to account & coin"
             />
           ) : null}
 
@@ -722,14 +782,5 @@ export function DashboardSell({
         </div>
       ) : null}
     </section>
-  );
-}
-
-/** Loading placeholder while the dashboard shell mounts. */
-export function DashboardSellLoading() {
-  return (
-    <div className="sell-loading">
-      <Loader2 size={20} className="icon-spin" /> Loading selling panel…
-    </div>
   );
 }

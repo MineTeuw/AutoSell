@@ -98,7 +98,7 @@ export function HowItWorks({ signedIn = false }: { signedIn?: boolean }) {
             </p>
           </div>
           <Link
-            href={signedIn ? "/dashboard#sell" : "/signup"}
+            href={signedIn ? "/sell" : "/signup"}
             className="btn btn-ghost btn-md how-callout-btn"
           >
             {signedIn ? "Start a sale" : "Create your account"} <ArrowRight size={16} />

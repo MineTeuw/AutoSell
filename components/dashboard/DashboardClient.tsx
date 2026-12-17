@@ -1,13 +1,13 @@
 "use client";
 
-import { History, LogOut, UserRound, Zap } from "lucide-react";
+import { ArrowRight, History, LogOut, UserRound, Zap } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { useTrackedOrders } from "@/hooks/useTrackedOrders";
 import { apiFetch } from "@/lib/client";
 import { formatDateTime } from "@/lib/format";
 import type { LinkedIgn } from "@/lib/types";
-import { DashboardSell } from "./DashboardSell";
 import { IgnManager } from "./IgnManager";
 import { SaleHistory } from "./SaleHistory";
 
@@ -15,13 +15,6 @@ export interface DashboardAccount {
   id: string;
   username: string;
   createdAt: string;
-}
-
-function scrollToId(id: string) {
-  const element = document.getElementById(id);
-  if (!element) return;
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  element.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 
 export function DashboardClient({
@@ -34,6 +27,7 @@ export function DashboardClient({
   const router = useRouter();
   const [igns, setIgns] = useState<LinkedIgn[]>(initialIgns);
   const [loggingOut, setLoggingOut] = useState(false);
+  // Keeps the transaction list fresh when a tracked order changes in this browser.
   const tracked = useTrackedOrders(account.id);
 
   const handleIgnsChanged = useCallback((next: LinkedIgn[]) => setIgns(next), []);
@@ -47,8 +41,6 @@ export function DashboardClient({
       .join("|");
     return `${ignKey}#${orderKey}`;
   }, [igns, tracked.orders]);
-
-  const handleManageIgns = useCallback(() => scrollToId("usernames"), []);
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -76,9 +68,7 @@ export function DashboardClient({
             <h1 className="dash-title">
               Welcome back, <span className="gradient-text">{account.username}</span>
             </h1>
-            <p className="dash-subtitle">
-              Sell coins from your linked usernames, track payouts and manage wallets.
-            </p>
+            <p className="dash-subtitle">Manage accounts, track payouts and jump into quick sell.</p>
           </div>
 
           <div className="dash-account glass-card">
@@ -103,24 +93,33 @@ export function DashboardClient({
         </header>
 
         <nav className="dash-quicknav" aria-label="Dashboard sections">
-          <a href="#sell">
+          <Link href="/sell">
             <Zap size={15} /> Quick sell
-          </a>
+          </Link>
           <a href="#usernames">
-            <UserRound size={15} /> Linked usernames
+            <UserRound size={15} /> Linked accounts
           </a>
           <a href="#history">
             <History size={15} /> Transactions
           </a>
         </nav>
 
-        <DashboardSell
-          accountId={account.id}
-          username={account.username}
-          igns={igns}
-          tracked={tracked}
-          onManageIgns={handleManageIgns}
-        />
+        <section className="dash-cta glass-card" aria-labelledby="dash-cta-title">
+          <div className="dash-cta-copy">
+            <span className="dash-cta-icon" aria-hidden="true">
+              <Zap size={20} />
+            </span>
+            <div>
+              <h2 className="dash-cta-title" id="dash-cta-title">
+                Quick sell has its own page
+              </h2>
+              <p className="dash-cta-desc">Sell from any linked account in three steps.</p>
+            </div>
+          </div>
+          <Link href="/sell" className="btn btn-primary btn-md">
+            Open quick sell <ArrowRight size={17} />
+          </Link>
+        </section>
 
         <IgnManager igns={igns} onIgnsChanged={handleIgnsChanged} />
 

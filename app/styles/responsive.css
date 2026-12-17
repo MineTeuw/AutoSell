@@ -140,6 +140,24 @@
   .nav-discord {
     display: none;
   }
+
+  .nav-links {
+    gap: 2px;
+  }
+
+  .nav-link {
+    padding: 9px 10px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .navbar-inner > .nav-actions > .live-pill {
+    display: none;
+  }
+
+  .navbar-inner {
+    gap: 14px;
+  }
 }
 
 @media (max-width: 960px) {

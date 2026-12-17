@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, X, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getLiveSummary } from "@/lib/autosell";
 import { apiFetch } from "@/lib/client";
@@ -81,7 +81,11 @@ export function Navbar({ account }: { account: NavAccount | null }) {
 
           {account ? (
             <>
-              <Link href="/dashboard" className="btn btn-primary btn-sm nav-auth nav-dashboard">
+              <Link href="/sell" className="btn btn-primary btn-sm nav-auth nav-dashboard">
+                <Zap size={15} />
+                <span>Quick sell</span>
+              </Link>
+              <Link href="/dashboard" className="btn btn-ghost btn-sm nav-auth nav-logout">
                 <LayoutDashboard size={15} />
                 <span>Dashboard</span>
               </Link>
@@ -129,9 +133,14 @@ export function Navbar({ account }: { account: NavAccount | null }) {
                 </Link>
               ))}
               {account ? (
-                <Link href="/dashboard" className="mobile-link" onClick={() => setOpen(false)}>
-                  Dashboard
-                </Link>
+                <>
+                  <Link href="/sell" className="mobile-link" onClick={() => setOpen(false)}>
+                    Quick sell
+                  </Link>
+                  <Link href="/dashboard" className="mobile-link" onClick={() => setOpen(false)}>
+                    Dashboard
+                  </Link>
+                </>
               ) : null}
             </nav>
             <div className="mobile-menu-actions">

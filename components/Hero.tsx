@@ -82,7 +82,7 @@ export function Hero({ signedIn = false }: { signedIn?: boolean }) {
   const live = getLiveSummary(connection, status);
   const buyingNow = connection === "live" && isShopBuying(status);
   const rate = status?.rateUsdPerBillion;
-  const startHref = signedIn ? "/dashboard#sell" : "/signup";
+  const startHref = signedIn ? "/sell" : "/signup";
 
   return (
     <section className="hero" id="home">

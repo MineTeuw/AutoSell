@@ -129,7 +129,8 @@
   margin-bottom: 26px;
 }
 
-.dash-quicknav a {
+.dash-quicknav a,
+.dash-quicknav button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -138,15 +139,66 @@
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.03);
   color: var(--text-soft);
+  font-family: inherit;
   font-size: 0.84rem;
   font-weight: 700;
+  cursor: pointer;
   transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
 }
 
-.dash-quicknav a:hover {
+.dash-quicknav a:hover,
+.dash-quicknav button:hover {
   border-color: rgba(139, 108, 246, 0.45);
   background: var(--purple-soft);
   color: #fff;
+}
+
+.dash-cta {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 22px;
+  padding: 20px 22px;
+  border-radius: 24px;
+  margin-bottom: 8px;
+  background:
+    radial-gradient(320px 160px at 0% 0%, rgba(139, 108, 246, 0.16), transparent 70%),
+    linear-gradient(160deg, rgba(19, 24, 40, 0.86), rgba(9, 12, 21, 0.92));
+}
+
+.dash-cta-copy {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.dash-cta-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(151, 123, 255, 0.24), rgba(78, 155, 245, 0.2));
+  color: #d7ccff;
+  flex-shrink: 0;
+}
+
+.dash-cta-title {
+  font-family: var(--font-display);
+  font-size: 1.14rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.dash-cta-desc {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
 }
 
 .dash-block {
@@ -318,6 +370,28 @@
 .dash-ign-option:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.dash-ign-add {
+  border-style: dashed;
+  background: rgba(139, 108, 246, 0.05);
+}
+
+.dash-ign-add .dash-ign-avatar {
+  background: var(--purple-soft);
+  color: var(--purple-light);
+}
+
+.dash-ign-add .dash-ign-name {
+  color: var(--purple-light);
+  font-size: 0.9rem;
+}
+
+.dash-wallet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .dash-ign-avatar {
@@ -700,6 +774,18 @@
   margin-top: 2px;
 }
 
+.ign-link-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ign-link-form .auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .dash-verify-wrap {
   display: flex;
   flex-direction: column;
@@ -785,6 +871,11 @@
 
   .dash-account {
     width: 100%;
+  }
+
+  .dash-cta {
+    padding: 18px;
+    border-radius: 21px;
   }
 
   .dash-ign-form-card {

@@ -53,9 +53,14 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
           <div className="footer-col">
             <h3 className="footer-heading">Account</h3>
             {signedIn ? (
-              <Link href="/dashboard" className="footer-link">
-                Dashboard
-              </Link>
+              <>
+                <Link href="/sell" className="footer-link">
+                  Quick sell
+                </Link>
+                <Link href="/dashboard" className="footer-link">
+                  Dashboard
+                </Link>
+              </>
             ) : (
               <>
                 <Link href="/login" className="footer-link">
