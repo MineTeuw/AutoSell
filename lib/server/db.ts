@@ -8,11 +8,13 @@ import { createHash } from "node:crypto";
  *
  * On Vercel no manual copying is needed: connecting an Upstash Redis store to the project
  * injects the credentials as environment variables and the resolver below picks them up.
- * It understands the standard names (UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN),
- * the Vercel KV names (KV_REST_API_URL / KV_REST_API_TOKEN) and the custom-prefixed names
- * Vercel generates when a connection uses a prefix (for example
- * MYAPP_KV_REST_API_URL / MYAPP_KV_REST_API_TOKEN). A managed Upstash REDIS_URL / KV_URL is
- * also accepted as a last resort because it carries the REST token as its password.
+ * Because a project can also contain older manually-added UPSTASH_* variables, the
+ * Vercel-connected pair (KV_REST_API_URL / KV_REST_API_TOKEN) takes priority when present.
+ * The resolver also understands the standard names (UPSTASH_REDIS_REST_URL /
+ * UPSTASH_REDIS_REST_TOKEN) and the custom-prefixed names Vercel generates when a
+ * connection uses a prefix (for example MYAPP_KV_REST_API_URL / MYAPP_KV_REST_API_TOKEN).
+ * A managed Upstash REDIS_URL / KV_URL is accepted as a last resort because it carries the
+ * REST token as its password.
  *
  * Local development: when no credentials are present, an in-memory store is used so
  * `npm run dev` / `npm start` keep working without extra setup. In-memory data resets on
@@ -221,8 +223,9 @@ export interface UpstashConfig {
 }
 
 const STANDARD_REST_PAIRS: ReadonlyArray<readonly [string, string]> = [
-  ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"],
+  // Credentials injected by the Vercel-connected Upstash store win over manually-added variables.
   ["KV_REST_API_URL", "KV_REST_API_TOKEN"],
+  ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"],
 ];
 
 /** Vercel prepends a custom connection prefix to these suffixes, e.g. MYAPP_KV_REST_API_URL. */
@@ -280,8 +283,9 @@ function readManagedRedisUrl(env: NodeJS.ProcessEnv, name: string): UpstashConfi
 
 /**
  * Finds Upstash Redis credentials in the environment, in priority order:
- * standard names, Vercel custom-prefixed names, older KV-style prefixed names,
- * then a managed REDIS_URL / KV_URL whose password is the REST token.
+ * Vercel-connected KV_REST_API_* pair, standard UPSTASH_REDIS_REST_* pair,
+ * Vercel custom-prefixed names, older KV-style prefixed names, then a managed
+ * REDIS_URL / KV_URL whose password is the REST token.
  */
 export function resolveUpstashConfig(env: NodeJS.ProcessEnv = process.env): UpstashConfig | null {
   for (const [urlName, tokenName] of STANDARD_REST_PAIRS) {

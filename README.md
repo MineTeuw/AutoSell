@@ -60,8 +60,8 @@ npm start
 | --- | --- | --- |
 | `AUTOSELL_API_KEY` | Yes | AutoSell upstream API key. **Server-side only** — never prefix with `NEXT_PUBLIC_`. |
 | Upstash database | Production (optional in `npm run dev`) | **No manual setup on Vercel** — connecting an Upstash Redis store to the project injects the credentials and the app finds them automatically. Locally, run `npm run env:pull` or set one of the pairs below. |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | No | Standard Upstash REST pair (highest priority). |
-| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | No | Vercel Marketplace / KV names, detected automatically. |
+| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | No | Credentials injected by the Vercel-connected Upstash store. Preferred over manually-added variables when both exist. |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | No | Standard Upstash REST pair, used when no Vercel-connected pair is present. |
 | `<PREFIX>_KV_REST_API_URL` / `<PREFIX>_KV_REST_API_TOKEN` | No | Custom-prefixed Vercel connection names, detected automatically. |
 | `<PREFIX>_UPSTASH_REDIS_REST_URL` / `<PREFIX>_UPSTASH_REDIS_REST_TOKEN` | No | Custom-prefixed Upstash names, detected automatically. |
 | `KV_PRD_REST_API_URL` / `KV_PRD_REST_API_TOKEN` and other `<PREFIX>_REST_API_URL` / `<PREFIX>_REST_API_TOKEN` pairs | No | Older Vercel KV custom prefixes, detected automatically when pointing at Upstash. |
