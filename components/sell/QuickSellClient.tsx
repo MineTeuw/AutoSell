@@ -114,10 +114,10 @@ export function QuickSellClient({
           <button type="button" onClick={() => openAdd()}>
             <Plus size={15} /> Add account
           </button>
-          <Link href="/dashboard#usernames">
+          <Link href="/accounts">
             <UserRound size={15} /> Manage accounts
           </Link>
-          <Link href="/dashboard#history">
+          <Link href="/transactions">
             <History size={15} /> Transactions
           </Link>
         </nav>

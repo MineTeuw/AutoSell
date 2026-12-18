@@ -3,13 +3,10 @@
 import { ArrowRight, History, LogOut, UserRound, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
-import { useTrackedOrders } from "@/hooks/useTrackedOrders";
+import { useState } from "react";
 import { apiFetch } from "@/lib/client";
 import { formatDateTime } from "@/lib/format";
 import type { LinkedIgn } from "@/lib/types";
-import { IgnManager } from "./IgnManager";
-import { SaleHistory } from "./SaleHistory";
 
 export interface DashboardAccount {
   id: string;
@@ -25,22 +22,7 @@ export function DashboardClient({
   initialIgns: LinkedIgn[];
 }) {
   const router = useRouter();
-  const [igns, setIgns] = useState<LinkedIgn[]>(initialIgns);
   const [loggingOut, setLoggingOut] = useState(false);
-  // Keeps the transaction list fresh when a tracked order changes in this browser.
-  const tracked = useTrackedOrders(account.id);
-
-  const handleIgnsChanged = useCallback((next: LinkedIgn[]) => setIgns(next), []);
-
-  const refreshSignal = useMemo(() => {
-    const ignKey = igns
-      .map((record) => `${record.ign}:${record.coin}:${record.addresses?.LTC ?? ""}:${record.addresses?.SOL ?? ""}`)
-      .join("|");
-    const orderKey = tracked.orders
-      .map((order) => `${order.id}:${order.saleId ?? 0}:${order.sale?.status ?? ""}`)
-      .join("|");
-    return `${ignKey}#${orderKey}`;
-  }, [igns, tracked.orders]);
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -56,9 +38,10 @@ export function DashboardClient({
 
   const initial = account.username.slice(0, 1).toUpperCase();
   const memberSince = formatDateTime(account.createdAt);
+  const accountCount = initialIgns.length === 1 ? "1 linked account" : `${initialIgns.length} linked accounts`;
 
   return (
-    <div className="dashboard">
+    <div className="dashboard dashboard-hub-page">
       <div className="container">
         <header className="dash-hero">
           <div className="dash-hero-copy">
@@ -68,7 +51,7 @@ export function DashboardClient({
             <h1 className="dash-title">
               Welcome back, <span className="gradient-text">{account.username}</span>
             </h1>
-            <p className="dash-subtitle">Manage accounts, track payouts and jump into quick sell.</p>
+            <p className="dash-subtitle">Jump into quick sell, manage linked accounts or review your transactions.</p>
           </div>
 
           <div className="dash-account glass-card">
@@ -92,38 +75,50 @@ export function DashboardClient({
           </div>
         </header>
 
-        <nav className="dash-quicknav" aria-label="Dashboard sections">
-          <Link href="/sell">
-            <Zap size={15} /> Quick sell
-          </Link>
-          <a href="#usernames">
-            <UserRound size={15} /> Linked accounts
-          </a>
-          <a href="#history">
-            <History size={15} /> Transactions
-          </a>
-        </nav>
-
-        <section className="dash-cta glass-card" aria-labelledby="dash-cta-title">
-          <div className="dash-cta-copy">
-            <span className="dash-cta-icon" aria-hidden="true">
-              <Zap size={20} />
+        <nav className="dash-hub" aria-label="Dashboard shortcuts">
+          <Link href="/sell" className="dash-hub-card dash-hub-card-primary glass-card">
+            <span className="dash-hub-icon" aria-hidden="true">
+              <Zap size={22} />
             </span>
-            <div>
-              <h2 className="dash-cta-title" id="dash-cta-title">
-                Quick sell has its own page
-              </h2>
-              <p className="dash-cta-desc">Sell from any linked account in three steps.</p>
-            </div>
-          </div>
-          <Link href="/sell" className="btn btn-primary btn-md">
-            Open quick sell <ArrowRight size={17} />
+            <h2 className="dash-hub-title">Quick sell</h2>
+            <p className="dash-hub-desc">
+              Pick a linked account, enter an amount and get your live in-game <span className="mono">/pay</span>{" "}
+              command with payout tracking.
+            </p>
+            <span className="dash-hub-action">
+              Open quick sell <ArrowRight size={16} />
+            </span>
           </Link>
-        </section>
 
-        <IgnManager igns={igns} onIgnsChanged={handleIgnsChanged} />
+          <Link href="/accounts" className="dash-hub-card glass-card">
+            <span className="dash-hub-icon" aria-hidden="true">
+              <UserRound size={22} />
+            </span>
+            <h2 className="dash-hub-title">Link accounts</h2>
+            <p className="dash-hub-desc">
+              Add Minecraft usernames and LTC or SOL payout wallets. New accounts need a real in-game payment; you
+              choose the amount.
+            </p>
+            <span className="dash-hub-meta">{accountCount}</span>
+            <span className="dash-hub-action">
+              Manage accounts <ArrowRight size={16} />
+            </span>
+          </Link>
 
-        <SaleHistory igns={igns} refreshSignal={refreshSignal} />
+          <Link href="/transactions" className="dash-hub-card glass-card">
+            <span className="dash-hub-icon" aria-hidden="true">
+              <History size={22} />
+            </span>
+            <h2 className="dash-hub-title">Transactions</h2>
+            <p className="dash-hub-desc">
+              See every sale and payout from your linked accounts, with live order status and per-account filtering.
+            </p>
+            <span className="dash-hub-meta">Private to your account</span>
+            <span className="dash-hub-action">
+              View transactions <ArrowRight size={16} />
+            </span>
+          </Link>
+        </nav>
       </div>
     </div>
   );

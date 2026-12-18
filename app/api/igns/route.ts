@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
 import { getSaleAvailability } from "@/lib/autosell";
 import { addressesEqual, validateWalletAddress } from "@/lib/addresses";
+import { parseAmountInput } from "@/lib/amount";
+import { formatRawCompact } from "@/lib/format";
 import { parseRegistrationOutcome } from "@/lib/verification";
 import type { Coin, PaymentVerificationInfo } from "@/lib/types";
 import {
@@ -177,7 +179,52 @@ export async function POST(request: NextRequest) {
           502,
         );
       }
-      paymentQuote = { payTo, amountRaw: Math.max(1, Math.floor(availability.minRaw)) };
+
+      // The user chooses how much to sell as their linking payment. Validate it against the
+      // live limits from the fresh status check; omitted amounts fall back to the minimum.
+      const minRaw = Math.max(1, Math.floor(availability.minRaw));
+      const maxRaw = Math.max(minRaw, Math.floor(availability.maxRaw));
+      let amountRaw = minRaw;
+      const rawAmount = body.amount;
+      if (rawAmount !== undefined && rawAmount !== null && rawAmount !== "") {
+        if (typeof rawAmount === "number") {
+          if (!Number.isSafeInteger(rawAmount) || rawAmount <= 0) {
+            return clientError("invalid_amount", "Enter a valid whole number of coins for the linking payment.", 400);
+          }
+          amountRaw = rawAmount;
+        } else if (typeof rawAmount === "string") {
+          const parsed = parseAmountInput(rawAmount);
+          if (!parsed.ok) {
+            return clientError(
+              "invalid_amount",
+              rawAmount.trim()
+                ? parsed.error
+                : "Enter how many DonutSMP coins you want to pay to link your account.",
+              400,
+            );
+          }
+          amountRaw = parsed.raw;
+        } else {
+          return clientError("invalid_amount", "Enter a valid whole number of coins for the linking payment.", 400);
+        }
+      }
+      if (amountRaw < minRaw) {
+        return clientError(
+          "amount_below_minimum",
+          `Linking payment must be at least the live minimum of ${formatRawCompact(minRaw)} coins.`,
+          400,
+          { minRaw, maxRaw },
+        );
+      }
+      if (amountRaw > maxRaw) {
+        return clientError(
+          "amount_above_maximum",
+          `Linking payment can be at most the live per-payment maximum of ${formatRawCompact(maxRaw)} coins.`,
+          400,
+          { minRaw, maxRaw },
+        );
+      }
+      paymentQuote = { payTo, amountRaw };
     }
 
     const payload: Record<string, string> = { ign, coin: coin.toLowerCase() };

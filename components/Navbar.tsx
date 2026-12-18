@@ -137,6 +137,12 @@ export function Navbar({ account }: { account: NavAccount | null }) {
                   <Link href="/sell" className="mobile-link" onClick={() => setOpen(false)}>
                     Quick sell
                   </Link>
+                  <Link href="/accounts" className="mobile-link" onClick={() => setOpen(false)}>
+                    Linked accounts
+                  </Link>
+                  <Link href="/transactions" className="mobile-link" onClick={() => setOpen(false)}>
+                    Transactions
+                  </Link>
                   <Link href="/dashboard" className="mobile-link" onClick={() => setOpen(false)}>
                     Dashboard
                   </Link>

@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleAlert, History, RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiClientError, apiFetch } from "@/lib/client";
 import type { LinkedIgn, PublicSale, SalesResponse } from "@/lib/types";
@@ -147,9 +148,14 @@ export function SaleHistory({
           </p>
           <p className="dash-empty-desc">
             {igns.length === 0
-              ? "Link a username above to start selling."
+              ? "Link a Minecraft account to start selling."
               : "Sales for your linked usernames will show up here."}
           </p>
+          {igns.length === 0 ? (
+            <Link href="/accounts" className="btn btn-primary btn-sm">
+              Link an account
+            </Link>
+          ) : null}
         </div>
       ) : null}
 

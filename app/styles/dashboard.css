@@ -121,6 +121,108 @@
   margin-left: auto;
 }
 
+.dash-hub {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 6px;
+}
+
+.dash-hub-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 236px;
+  padding: 24px 22px 22px;
+  border-radius: 24px;
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    transform 0.22s var(--ease),
+    border-color 0.22s ease,
+    background 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.dash-hub-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(139, 108, 246, 0.5);
+  box-shadow: 0 18px 42px rgba(4, 7, 16, 0.38);
+}
+
+.dash-hub-card:focus-visible {
+  outline: 2px solid var(--purple-light);
+  outline-offset: 3px;
+}
+
+.dash-hub-card-primary {
+  border-color: rgba(139, 108, 246, 0.38);
+  background:
+    radial-gradient(300px 170px at 100% 0%, rgba(56, 189, 248, 0.16), transparent 70%),
+    radial-gradient(340px 200px at 0% 0%, rgba(139, 108, 246, 0.2), transparent 72%),
+    linear-gradient(160deg, rgba(28, 26, 58, 0.92), rgba(9, 12, 21, 0.94));
+}
+
+.dash-hub-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  border: 1px solid rgba(139, 108, 246, 0.3);
+  background: var(--purple-soft);
+  color: #d7ccff;
+  flex-shrink: 0;
+}
+
+.dash-hub-card-primary .dash-hub-icon {
+  border-color: transparent;
+  background: linear-gradient(135deg, #977bff, #4e9bf5);
+  color: #fff;
+}
+
+.dash-hub-title {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.dash-hub-desc {
+  flex: 1;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.62;
+}
+
+.dash-hub-meta {
+  color: var(--muted-2);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.dash-hub-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.dash-hub-card:hover .dash-hub-action svg {
+  transform: translateX(3px);
+}
+
+.dash-hub-action svg {
+  transition: transform 0.2s var(--ease);
+}
+
 .dash-quicknav {
   position: relative;
   display: flex;
@@ -852,6 +954,16 @@
 @media (max-width: 1040px) {
   .dash-manager {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 880px) {
+  .dash-hub {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dash-hub-card {
+    min-height: 0;
   }
 }
 

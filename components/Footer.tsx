@@ -57,6 +57,12 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
                 <Link href="/sell" className="footer-link">
                   Quick sell
                 </Link>
+                <Link href="/accounts" className="footer-link">
+                  Linked accounts
+                </Link>
+                <Link href="/transactions" className="footer-link">
+                  Transactions
+                </Link>
                 <Link href="/dashboard" className="footer-link">
                   Dashboard
                 </Link>

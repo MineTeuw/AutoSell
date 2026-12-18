@@ -15,8 +15,11 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { useCooldown } from "@/hooks/useCooldown";
 import { useNow } from "@/hooks/useNow";
 import { addressesEqual, validateWalletAddress } from "@/lib/addresses";
+import { parseAmountInput } from "@/lib/amount";
+import { getSaleAvailability } from "@/lib/autosell";
 import { ApiClientError, apiFetch, retryAfterSeconds } from "@/lib/client";
 import { COIN_META, SUPPORTED_COINS } from "@/lib/constants";
+import { formatRawCompact, formatRawFull } from "@/lib/format";
 import type {
   Coin,
   IgnLookupResponse,
@@ -26,8 +29,11 @@ import type {
 } from "@/lib/types";
 import { ignError, isValidIgn, normalizeIgn } from "@/lib/validation";
 import { CoinIcon } from "../CoinIcon";
+import { useStatus } from "../StatusProvider";
 import { useToast } from "../ToastProvider";
 import { VerificationCard, type ActiveVerification } from "../sell/VerificationCard";
+
+const LINK_AMOUNT_PRESETS = [100_000_000, 250_000_000, 500_000_000, 1_000_000_000];
 
 interface LastSubmission {
   ign: string;
@@ -131,6 +137,7 @@ export function IgnLinkForm({
   showHeading = true,
 }: IgnLinkFormProps) {
   const { toast } = useToast();
+  const { status, connection } = useStatus();
   const cooldown = useCooldown();
   const cooldownStart = cooldown.start;
   const tickerNow = useNow(1000, true);
@@ -144,10 +151,29 @@ export function IgnLinkForm({
   const [ignInput, setIgnInput] = useState(editingRecord?.ign ?? "");
   const [coin, setCoin] = useState<Coin>(startCoin);
   const [addressInput, setAddressInput] = useState(editingRecord?.addresses?.[startCoin] ?? "");
+  const [amountInput, setAmountInput] = useState("");
   const [ignTouched, setIgnTouched] = useState(false);
   const [addressTouched, setAddressTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const availability = getSaleAvailability(status, coin);
+  const isNewLink = editingRecord === null;
+  const hasAmountInput = amountInput.trim().length > 0;
+  const amountParsed = hasAmountInput ? parseAmountInput(amountInput) : null;
+  const amountRaw = amountParsed?.ok ? amountParsed.raw : null;
+  const amountBelowMinimum = isNewLink && amountRaw !== null && availability.ok && amountRaw < availability.minRaw;
+  const amountAboveMaximum = isNewLink && amountRaw !== null && availability.ok && amountRaw > availability.maxRaw;
+  const amountInvalid =
+    isNewLink && ((hasAmountInput && amountParsed !== null && !amountParsed.ok) || amountBelowMinimum || amountAboveMaximum);
+  const amountPresets = availability.ok
+    ? (() => {
+        const values = LINK_AMOUNT_PRESETS.filter(
+          (value) => value >= availability.minRaw && value <= availability.maxRaw && value !== availability.maxRaw,
+        );
+        return [...values, availability.maxRaw];
+      })()
+    : [];
 
   // ----- Verification state ---------------------------------------------------
   const [verification, setVerification] = useState<ActiveVerification | null>(null);
@@ -161,6 +187,7 @@ export function IgnLinkForm({
     setIgnInput("");
     setCoin(defaultCoin ?? "LTC");
     setAddressInput("");
+    setAmountInput("");
     setIgnTouched(false);
     setAddressTouched(false);
     setFormError(null);
@@ -320,6 +347,39 @@ export function IgnLinkForm({
       return;
     }
 
+    // Linking a new username requires a real in-game payment first. Users choose how many
+    // coins to sell as that payment; validate against the live limits before asking AutoSell.
+    let linkingAmountRaw: number | null = null;
+    if (!editingRecord) {
+      if (!hasAmountInput) {
+        setFormError("Enter how many DonutSMP coins to pay for linking your account.");
+        return;
+      }
+      if (!amountParsed || !amountParsed.ok) {
+        setFormError(amountParsed?.error ?? "Enter a valid whole number of coins for the linking payment.");
+        return;
+      }
+      if (connection === "live" && !availability.ok) {
+        setFormError(availability.message);
+        return;
+      }
+      if (availability.ok) {
+        if (amountParsed.raw < availability.minRaw) {
+          setFormError(
+            `Linking payment must be at least the live minimum of ${formatRawCompact(availability.minRaw)} coins.`,
+          );
+          return;
+        }
+        if (amountParsed.raw > availability.maxRaw) {
+          setFormError(
+            `Linking payment can be at most the live per-payment maximum of ${formatRawCompact(availability.maxRaw)} coins.`,
+          );
+          return;
+        }
+      }
+      linkingAmountRaw = amountParsed.raw;
+    }
+
     const rawAddress = addressInput.trim();
     if (!rawAddress) {
       setFormError(`Enter your ${COIN_META[coin].name} (${coin}) payout wallet address.`);
@@ -334,6 +394,7 @@ export function IgnLinkForm({
 
     const normalized = check.normalized;
     const payload: Record<string, string> = { ign, coin: coin.toLowerCase() };
+    if (linkingAmountRaw !== null) payload.amount = String(linkingAmountRaw);
     const existingOtherCoin = editingRecord?.addresses?.[coin === "LTC" ? "SOL" : "LTC"];
     if (coin === "LTC") {
       if (existingOtherCoin) payload.sol = existingOtherCoin;
@@ -416,7 +477,7 @@ export function IgnLinkForm({
               <p className="dash-form-desc">
                 {editingRecord
                   ? "Pick a coin and enter the new wallet address."
-                  : "Linking a new account requires an in-game payment from it first."}
+                  : "Linking a new account needs a real in-game payment from it first — choose your amount."}
               </p>
             </>
           ) : null}
@@ -522,6 +583,110 @@ export function IgnLinkForm({
                 </p>
               )}
             </div>
+
+            {!editingRecord ? (
+              <div className="field">
+                <div className="field-label-row">
+                  <label className="field-label" htmlFor="link-amount">
+                    Linking payment amount
+                  </label>
+                  {availability.ok ? (
+                    <span className="field-label-meta">
+                      Min {formatRawCompact(availability.minRaw)} · Max {formatRawCompact(availability.maxRaw)} coins
+                    </span>
+                  ) : null}
+                </div>
+                <div
+                  className={`input-shell input-shell-lg ${
+                    amountInvalid ? "input-error" : amountParsed?.ok ? "input-valid" : ""
+                  }`}
+                >
+                  <span className="input-leading-icon" aria-hidden="true">
+                    <span className="donut-input-coin">D</span>
+                  </span>
+                  <input
+                    id="link-amount"
+                    className="input-field input-amount"
+                    type="text"
+                    inputMode="decimal"
+                    value={amountInput}
+                    onChange={(event) => {
+                      setAmountInput(event.target.value.slice(0, 28));
+                      setFormError(null);
+                    }}
+                    placeholder="e.g. 100m"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    disabled={submitting}
+                    aria-invalid={amountInvalid}
+                    aria-describedby="link-amount-feedback"
+                  />
+                  <span className="input-suffix">coins</span>
+                </div>
+                <div id="link-amount-feedback" aria-live="polite">
+                  {hasAmountInput && amountParsed && !amountParsed.ok ? (
+                    <p className="field-error">
+                      <CircleAlert size={14} /> {amountParsed.error}
+                    </p>
+                  ) : null}
+                  {amountBelowMinimum && availability.ok && amountRaw !== null ? (
+                    <p className="field-error">
+                      <CircleAlert size={14} /> Below the live minimum of {formatRawCompact(availability.minRaw)} coins.
+                      Add at least {formatRawFull(availability.minRaw - amountRaw)} more coins.
+                    </p>
+                  ) : null}
+                  {amountAboveMaximum && availability.ok ? (
+                    <p className="field-error">
+                      <CircleAlert size={14} /> Above the live per-payment maximum of{" "}
+                      {formatRawCompact(availability.maxRaw)} coins. Choose {formatRawCompact(availability.maxRaw)} or
+                      less.
+                    </p>
+                  ) : null}
+                  {amountParsed?.ok && amountRaw !== null && !amountBelowMinimum && !amountAboveMaximum ? (
+                    <p className="field-hint">
+                      = {formatRawFull(amountRaw)} coins · real sale paid to your saved {coin} wallet.
+                    </p>
+                  ) : null}
+                  {!hasAmountInput ? (
+                    <p className="field-hint">
+                      Choose any amount within the live limits. Sell more than the minimum while linking and that
+                      payment is your payout.
+                    </p>
+                  ) : null}
+                </div>
+                {availability.ok ? (
+                  <div className="amount-chips" role="group" aria-label="Linking payment presets">
+                    {amountPresets.map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={`amount-chip ${value === availability.maxRaw ? "amount-chip-max" : ""} ${
+                          amountRaw === value ? "amount-chip-active" : ""
+                        }`}
+                        onClick={() => {
+                          setAmountInput(String(value));
+                          setFormError(null);
+                        }}
+                        disabled={submitting}
+                      >
+                        {value === availability.maxRaw ? `Max ${formatRawCompact(value)}` : formatRawCompact(value)}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {connection === "live" && !availability.ok ? (
+                  <div className="inline-alert alert-warning" role="status">
+                    <CircleAlert size={18} />
+                    <div className="inline-alert-copy">
+                      <p className="inline-alert-title">{availability.title}</p>
+                      <p>{availability.message}</p>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
 
             {formError ? (
               <div className="inline-alert alert-danger" role="alert">

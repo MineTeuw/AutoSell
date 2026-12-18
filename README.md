@@ -8,9 +8,11 @@ Visitors can browse live rates, limits and anonymous recent payouts on the marke
 
 - **Marketing page** — live rate, limits, coin availability and recent payouts (coin, amount and time only — never usernames), how-it-works and FAQ.
 - **Accounts** — username + password sign up, sign in and sign out, with session cookies.
-- **Dashboard** — linked account and payout-wallet manager, a shortcut to quick sell, live order status in history and transaction history with account filter.
+- **Dashboard** — a private hub with three shortcuts: quick sell, linked accounts and transactions. Account overview, session sign-out and live AutoSell status stay one click away.
 - **Quick sell page (`/sell`)** — a dedicated selling page: pick any linked Minecraft account, add another account or a missing LTC/SOL wallet, enter an amount and get the live in-game `/pay` command with order tracking.
-- **Multiple linked Minecraft accounts (payment first)** — each account can hold one wallet per coin (LTC/SOL) and a preferred payout coin. Add as many Minecraft accounts as you need from either the dashboard or quick sell; every coin option appears for each account. To link a new account, the player must first make a real in-game payment from it (a real sale paid to the saved wallet); AutoSell's `/pay` verification-code flow is still handled when AutoSell requires it. Wallet edits and adding a missing wallet for an account you already own are immediate.
+- **Linked accounts page (`/accounts`)** — a dedicated account page: link new usernames, add or edit LTC/SOL payout wallets, change the preferred payout coin, copy wallets and unlink accounts.
+- **Transactions page (`/transactions`)** — a dedicated history page: every sale and payout from your linked accounts with per-account filtering, live order status and manual refresh.
+- **Multiple linked Minecraft accounts (payment first)** — each account can hold one wallet per coin (LTC/SOL) and a preferred payout coin. Add as many Minecraft accounts as you need from the linked accounts page or quick sell; every coin option appears for each account. To link a new account, the player must first make a real in-game payment from it (a real sale paid to the saved wallet) and can choose their own linking payment amount within the live minimum and per-payment maximum, so they can sell more than the minimum while linking. AutoSell's `/pay` verification-code flow is still handled when AutoSell requires it. Wallet edits and adding a missing wallet for an account you already own are immediate.
 - **Privacy** — usernames and sales history are only returned to the signed-in owner. There is no public transaction lookup, and public activity never includes usernames.
 - **Real instructions only** — selling always checks a fresh live status first and never creates a payment command while AutoSell is not buying. No transactions, prices or statuses are simulated.
 
@@ -102,7 +104,7 @@ Build command: `npm run build` · Start command: `npm start` · Node.js `>= 20.9
 | `POST /api/auth/login` | Public | Sign in + session. |
 | `POST /api/auth/logout` | Session | Destroy current session. |
 | `GET /api/igns` | Session | List own linked usernames; `?ign=` checks one username (and auto-links once the required payment has arrived) without exposing other accounts' wallets. |
-| `POST /api/igns` | Session | Register the wallet through AutoSell and start linking: new usernames return `status: "payment_required"` with the exact in-game `/pay` command (or `verification_required` when AutoSell asks for its code first). Only owned usernames update immediately. |
+| `POST /api/igns` | Session | Register the wallet through AutoSell and start linking: new usernames accept an optional `amount` (coins, e.g. `"150m"`) validated against fresh live limits and return `status: "payment_required"` with the exact in-game `/pay` command (or `verification_required` when AutoSell asks for its code first). Only owned usernames update immediately. |
 | `DELETE /api/igns/[ign]` | Session | Unlink own username from the account and AutoSell. |
 | `PUT /api/igns/[ign]/coin` | Session | Change the preferred payout coin for an owned username. |
 | `POST /api/sell` | Session | Fresh status check → upstream `POST /sell`; returns a payment command only when `buying:true`. Supports `Idempotency-Key`. |
@@ -115,13 +117,15 @@ Build command: `npm run build` · Start command: `npm start` · Node.js `>= 20.9
 app/
   page.tsx                 Marketing landing page
   login/, signup/          Account pages
-  dashboard/               Signed-in dashboard (server component shell)
+  dashboard/               Signed-in dashboard hub (server component shell)
+  accounts/                Dedicated linked Minecraft accounts page
+  transactions/            Dedicated transactions page
   sell/                    Dedicated quick sell page (server component shell)
   api/                     Route handlers (auth, igns, sell, sales, status, activity)
   styles/                  base, sell, tracker, sections, auth, dashboard, responsive
 components/
   auth/                    Login/signup forms and aside
-  dashboard/               Dashboard client, reusable account linker, account manager, history
+  dashboard/               Page clients, reusable account linker, account manager, history
   sell/                    Quick sell page client/wizard, verification card, order tracker
   ...                      Landing sections and shared brand/icon components
 hooks/                     useTrackedOrders, useSellInstructions, useCooldown, useNow
