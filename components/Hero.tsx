@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Check,
   ShieldCheck,
+  ShoppingCart,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/client";
@@ -108,13 +109,18 @@ export function Hero({ signedIn = false }: { signedIn?: boolean }) {
             </h1>
 
             <p className="hero-subtitle">
-              Sell your DonutSMP balance and receive cryptocurrency directly to your wallet.
+              Sell your DonutSMP balance and receive cryptocurrency directly to your wallet — or buy DonutSMP coins
+              with crypto through Quick Buy.
             </p>
 
             <div className="hero-cta">
               <a href={startHref} className="btn btn-primary btn-lg">
                 Start Selling
                 <ArrowRight size={19} />
+              </a>
+              <a href="/buy" className="btn btn-ghost btn-lg">
+                <ShoppingCart size={18} />
+                Quick Buy
               </a>
               <a href="#how-it-works" className="btn btn-ghost btn-lg">
                 How it works

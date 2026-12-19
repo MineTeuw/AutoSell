@@ -27,6 +27,11 @@ const FAQS: Array<{ question: string; answer: string }> = [
       "AutoSell pays out in Litecoin (LTC) and Solana (SOL). Availability is shown live from AutoSell's status: one coin can be paused while the other is still buying, so check the live stats and your dashboard before you start.",
   },
   {
+    question: "Can I buy DonutSMP coins with crypto?",
+    answer:
+      "Yes. Quick Buy at /buy uses AutoBuy to create a real crypto invoice for the exact Minecraft username you enter, with no website account required. You pick a coin offered in the live status (or choose a coin on the payment page when paying with 'any' crypto), send crypto up to the invoice maximum before its timer expires, and follow confirmation and in-game delivery live. Never pay an expired invoice or more than the invoice max.",
+  },
+  {
     question: "How much does it cost and what rate do I get?",
     answer:
       "The current exchange rate is shown live at the top of the page and again before you pay. The estimated payout is based on that rate, the coin's indicative price and any network fee AutoSell reports. The final crypto amount is calculated by AutoSell when your payout is processed, and the exact crypto amount and transaction hash appear in your dashboard tracker and transaction history.",
@@ -63,8 +68,8 @@ export function Faq() {
               Questions? <span className="gradient-text">We&apos;ve got answers.</span>
             </h2>
             <p className="section-desc">
-              Everything you need to know about selling DonutSMP money with Ender&apos;s AutoSell — from accounts and
-              rates to verification and payouts.
+              Everything you need to know about selling or buying DonutSMP coins with Ender&apos;s AutoSell — from
+              accounts and rates to Quick Buy invoices, verification and payouts.
             </p>
 
             <div className="faq-help glass-card">

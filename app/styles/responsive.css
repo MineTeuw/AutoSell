@@ -151,10 +151,6 @@
 }
 
 @media (max-width: 1080px) {
-  .navbar-inner > .nav-actions > .live-pill {
-    display: none;
-  }
-
   .navbar-inner {
     gap: 14px;
   }
@@ -793,14 +789,6 @@
 }
 
 @media (max-width: 380px) {
-  .live-pill-label {
-    display: none;
-  }
-
-  .live-pill {
-    padding: 8px;
-  }
-
   .brand-tag {
     display: none;
   }

@@ -2,13 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, LogOut, Menu, X, Zap } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, ShoppingCart, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { getLiveSummary } from "@/lib/autosell";
 import { apiFetch } from "@/lib/client";
 import { DISCORD_URL } from "@/lib/constants";
 import { DiscordIcon, Logo } from "./Brand";
-import { useStatus } from "./StatusProvider";
 
 export interface NavAccount {
   id: string;
@@ -22,11 +20,9 @@ const NAV_LINKS = [
 ];
 
 export function Navbar({ account }: { account: NavAccount | null }) {
-  const { status, connection } = useStatus();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const live = getLiveSummary(connection, status);
 
   useEffect(() => {
     if (!open) return;
@@ -74,17 +70,14 @@ export function Navbar({ account }: { account: NavAccount | null }) {
             <DiscordIcon size={17} />
             <span>Discord</span>
           </a>
-          <div className={`live-pill live-${live.tone}`} title="Live AutoSell API connection status">
-            <span className="live-dot" aria-hidden="true" />
-            <span className="live-pill-label">{live.label}</span>
-          </div>
+
+          <Link href="/buy" className="btn btn-primary btn-sm nav-auth nav-buy">
+            <ShoppingCart size={15} />
+            <span>Quick Buy</span>
+          </Link>
 
           {account ? (
             <>
-              <Link href="/sell" className="btn btn-primary btn-sm nav-auth nav-dashboard">
-                <Zap size={15} />
-                <span>Quick sell</span>
-              </Link>
               <Link href="/dashboard" className="btn btn-ghost btn-sm nav-auth nav-logout">
                 <LayoutDashboard size={15} />
                 <span>Dashboard</span>
@@ -104,7 +97,7 @@ export function Navbar({ account }: { account: NavAccount | null }) {
               <Link href="/login" className="btn btn-ghost btn-sm nav-auth nav-signin">
                 Sign in
               </Link>
-              <Link href="/signup" className="btn btn-primary btn-sm nav-auth nav-signup">
+              <Link href="/signup" className="btn btn-ghost btn-sm nav-auth nav-signup">
                 Create account
               </Link>
             </>
@@ -132,11 +125,11 @@ export function Navbar({ account }: { account: NavAccount | null }) {
                   {link.label}
                 </Link>
               ))}
+              <Link href="/buy" className="mobile-link mobile-link-buy" onClick={() => setOpen(false)}>
+                <ShoppingCart size={15} /> Quick Buy
+              </Link>
               {account ? (
                 <>
-                  <Link href="/sell" className="mobile-link" onClick={() => setOpen(false)}>
-                    Quick sell
-                  </Link>
                   <Link href="/accounts" className="mobile-link" onClick={() => setOpen(false)}>
                     Linked accounts
                   </Link>
@@ -150,10 +143,6 @@ export function Navbar({ account }: { account: NavAccount | null }) {
               ) : null}
             </nav>
             <div className="mobile-menu-actions">
-              <div className={`live-pill live-${live.tone}`}>
-                <span className="live-dot" aria-hidden="true" />
-                <span>{live.label}</span>
-              </div>
               <a
                 href={DISCORD_URL}
                 target="_blank"

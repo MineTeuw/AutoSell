@@ -167,6 +167,22 @@
   flex-shrink: 0;
 }
 
+.how-buy-callout {
+  border-color: rgba(139, 108, 246, 0.3);
+  background:
+    radial-gradient(360px 160px at 0% 0%, rgba(139, 108, 246, 0.13), transparent 70%),
+    rgba(255, 255, 255, 0.025);
+}
+
+.how-buy-callout .how-callout-icon {
+  background: linear-gradient(135deg, rgba(151, 123, 255, 0.28), rgba(78, 155, 245, 0.2));
+  color: #d7ccff;
+}
+
+.how-buy-callout p strong {
+  color: var(--text-soft);
+}
+
 /* ---------- Transaction history ---------- */
 
 .history-section {

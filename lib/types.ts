@@ -214,3 +214,95 @@ export interface TrackedOrder {
   lastPolledAt: number | null;
   pollError: string | null;
 }
+
+// ---------------------------------------------------------------------------
+// AutoBuy (Quick Buy) — buying DonutSMP coins with crypto
+// ---------------------------------------------------------------------------
+
+export interface AutoBuyCoin {
+  /** Ticker value reported by AutoBuy (for example "LTC" or "any"). */
+  coin: string;
+  /** Stable identifier to send back when creating an order (for example "litecoin:LTC"). */
+  key: string;
+  name: string;
+  network: string | null;
+  /** Whether AutoBuy reports the coin as online; null when it does not say. */
+  online: boolean | null;
+  note: string | null;
+}
+
+export interface AutoBuyStatus {
+  ok: true;
+  selling: boolean;
+  reason: string | null;
+  message: string | null;
+  rateUsdPerBillion: number | null;
+  rateText: string | null;
+  stockRaw: number | null;
+  stockText: string | null;
+  maxPerInvoiceRaw: number | null;
+  maxPerInvoiceText: string | null;
+  minPaymentUsd: number | null;
+  overMax: string | null;
+  defaultCoin: string | null;
+  coins: AutoBuyCoin[];
+  note: string | null;
+  at: string | null;
+  fetchedAt: string;
+}
+
+export interface AutoBuyReceived {
+  amount: number | null;
+  usd: number | null;
+  confirmations: number | null;
+  confirmationsRequired: number | null;
+  txHash: string | null;
+  txUrl: string | null;
+}
+
+export interface AutoBuyDelivery {
+  expectedRaw: number | null;
+  deliveredRaw: number | null;
+  owedRaw: number | null;
+  deliveredText: string | null;
+}
+
+export interface AutoBuyRefund {
+  state: string | null;
+  dueUsd: number | null;
+  dueAmount: number | null;
+  refundedAt: string | null;
+}
+
+export interface PublicAutoBuyOrder {
+  id: string;
+  ign: string;
+  status: string;
+  statusRaw: string | null;
+  message: string | null;
+  coin: string;
+  anyCoin: boolean;
+  address: string | null;
+  /** Fixed amount in the invoice coin when the buyer requested one, otherwise null. */
+  amount: number | null;
+  invoiceUrl: string | null;
+  maxRaw: number | null;
+  maxText: string | null;
+  maxUsd: number | null;
+  rateUsdPerBillion: number | null;
+  expiresAt: string | null;
+  received: AutoBuyReceived;
+  delivery: AutoBuyDelivery;
+  refund: AutoBuyRefund | null;
+  createdAt: string | null;
+  paidAt: string | null;
+  completedAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface AutoBuyOrderResponse {
+  ok: true;
+  order: PublicAutoBuyOrder;
+  /** Server clock at the time of the response, used to keep the expiry countdown honest. */
+  serverNow: string;
+}

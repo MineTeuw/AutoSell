@@ -29,7 +29,8 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
           <div className="footer-brand">
             <Logo />
             <p className="footer-tagline">
-              Ender&apos;s AutoSell — turn your DonutSMP balance into Litecoin or Solana, straight to your wallet.
+              Ender&apos;s AutoSell — sell your DonutSMP balance for Litecoin or Solana, or buy DonutSMP coins with
+              crypto through Quick Buy.
             </p>
             <div className={`footer-api live-${live.tone}`}>
               <span className="live-dot" aria-hidden="true" />
@@ -47,6 +48,9 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
             </Link>
             <Link href="/#faq" className="footer-link">
               FAQ
+            </Link>
+            <Link href="/buy" className="footer-link">
+              Quick Buy
             </Link>
           </div>
 
@@ -82,7 +86,8 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
               Discord community
             </a>
             <p className="footer-note">
-              Need help? Open a ticket in our Discord with your sale ID — never share your account password.
+              Need help? Open a ticket in our Discord with your sale or Quick Buy order ID — never share your account
+              password.
             </p>
           </div>
         </div>

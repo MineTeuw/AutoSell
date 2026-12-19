@@ -2,7 +2,7 @@
   "name": "autosell",
   "version": "1.0.0",
   "private": true,
-  "description": "Ender's AutoSell — sell DonutSMP money for Litecoin or Solana from a secure account dashboard. Vercel-ready Next.js app.",
+  "description": "Ender's AutoSell — sell DonutSMP money for Litecoin or Solana from a secure account dashboard, and buy DonutSMP coins with crypto through Quick Buy (AutoBuy). Vercel-ready Next.js app.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
