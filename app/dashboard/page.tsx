@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Dashboard — Ender's AutoSell",
-  description: "Quick sell, manage linked Minecraft accounts and review your transactions.",
+  description: "Quick sell, Quick Buy, manage linked Minecraft accounts and review your transactions.",
   robots: { index: false, follow: false },
 };
 

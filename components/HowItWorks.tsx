@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Coins, Gamepad2, ShoppingCart, UserRound, Wallet } from "lucide-react";
+import { ArrowRight, CheckCircle2, Coins, Gamepad2, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -50,8 +50,7 @@ export function HowItWorks({ signedIn = false }: { signedIn?: boolean }) {
           </h2>
           <p className="section-desc">
             Create your account, link your Minecraft username and payout wallet once, and AutoSell handles the lookup,
-            limits and payout for you. Want coins instead? Quick Buy lets you buy DonutSMP coins with crypto — no
-            account needed.
+            limits and payout for you.
           </p>
         </div>
 
@@ -84,23 +83,6 @@ export function HowItWorks({ signedIn = false }: { signedIn?: boolean }) {
               ) : null}
             </div>
           ))}
-        </div>
-
-        <div className="how-callout how-buy-callout glass-card">
-          <div className="how-callout-icon" aria-hidden="true">
-            <ShoppingCart size={22} />
-          </div>
-          <div>
-            <h3>Want to buy DonutSMP coins with crypto?</h3>
-            <p>
-              <strong>Quick Buy</strong> uses AutoBuy to create a real crypto invoice for your exact Minecraft
-              username. Pick an offered coin, pay up to the invoice maximum before the timer expires, and follow
-              delivery live — no website account required.
-            </p>
-          </div>
-          <Link href="/buy" className="btn btn-primary btn-md how-callout-btn">
-            Open Quick Buy <ArrowRight size={16} />
-          </Link>
         </div>
 
         <div className="how-callout glass-card">

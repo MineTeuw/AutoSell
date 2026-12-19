@@ -4,9 +4,10 @@ import {
   ArrowDown,
   ArrowRight,
   Check,
+  LayoutDashboard,
   ShieldCheck,
-  ShoppingCart,
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/client";
 import { getLiveSummary, isShopBuying } from "@/lib/autosell";
@@ -77,13 +78,12 @@ function DonutCoin() {
   );
 }
 
-export function Hero({ signedIn = false }: { signedIn?: boolean }) {
+export function Hero() {
   const { status, connection } = useStatus();
   const { payouts, failed } = useActivity();
   const live = getLiveSummary(connection, status);
   const buyingNow = connection === "live" && isShopBuying(status);
   const rate = status?.rateUsdPerBillion;
-  const startHref = signedIn ? "/sell" : "/signup";
 
   return (
     <section className="hero" id="home">
@@ -109,19 +109,16 @@ export function Hero({ signedIn = false }: { signedIn?: boolean }) {
             </h1>
 
             <p className="hero-subtitle">
-              Sell your DonutSMP balance and receive cryptocurrency directly to your wallet — or buy DonutSMP coins
-              with crypto through Quick Buy.
+              Sell your DonutSMP balance and receive cryptocurrency directly to your wallet — with live rates and payout
+              tracking from payment to payout.
             </p>
 
             <div className="hero-cta">
-              <a href={startHref} className="btn btn-primary btn-lg">
-                Start Selling
+              <Link href="/dashboard" className="btn btn-primary btn-lg">
+                <LayoutDashboard size={18} />
+                Dashboard
                 <ArrowRight size={19} />
-              </a>
-              <a href="/buy" className="btn btn-ghost btn-lg">
-                <ShoppingCart size={18} />
-                Quick Buy
-              </a>
+              </Link>
               <a href="#how-it-works" className="btn btn-ghost btn-lg">
                 How it works
                 <ArrowDown size={17} />

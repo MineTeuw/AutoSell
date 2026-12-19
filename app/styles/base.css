@@ -687,17 +687,6 @@ img, svg {
   color: var(--text-soft);
 }
 
-.mobile-link-buy {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #c7d2fe;
-}
-
-.mobile-link-buy svg {
-  color: var(--purple-light);
-}
-
 .mobile-menu-actions {
   display: flex;
   align-items: center;

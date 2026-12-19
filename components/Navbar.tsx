@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, LogOut, Menu, ShoppingCart, X } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/client";
 import { DISCORD_URL } from "@/lib/constants";
@@ -71,11 +71,6 @@ export function Navbar({ account }: { account: NavAccount | null }) {
             <span>Discord</span>
           </a>
 
-          <Link href="/buy" className="btn btn-primary btn-sm nav-auth nav-buy">
-            <ShoppingCart size={15} />
-            <span>Quick Buy</span>
-          </Link>
-
           {account ? (
             <>
               <Link href="/dashboard" className="btn btn-ghost btn-sm nav-auth nav-logout">
@@ -125,9 +120,6 @@ export function Navbar({ account }: { account: NavAccount | null }) {
                   {link.label}
                 </Link>
               ))}
-              <Link href="/buy" className="mobile-link mobile-link-buy" onClick={() => setOpen(false)}>
-                <ShoppingCart size={15} /> Quick Buy
-              </Link>
               {account ? (
                 <>
                   <Link href="/accounts" className="mobile-link" onClick={() => setOpen(false)}>

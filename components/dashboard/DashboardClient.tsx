@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, History, LogOut, UserRound, Zap } from "lucide-react";
+import { ArrowRight, History, LogOut, ShoppingCart, UserRound, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -51,7 +51,9 @@ export function DashboardClient({
             <h1 className="dash-title">
               Welcome back, <span className="gradient-text">{account.username}</span>
             </h1>
-            <p className="dash-subtitle">Jump into quick sell, manage linked accounts or review your transactions.</p>
+            <p className="dash-subtitle">
+              Jump into quick sell or quick buy, manage linked accounts or review your transactions.
+            </p>
           </div>
 
           <div className="dash-account glass-card">
@@ -87,6 +89,21 @@ export function DashboardClient({
             </p>
             <span className="dash-hub-action">
               Open quick sell <ArrowRight size={16} />
+            </span>
+          </Link>
+
+          <Link href="/buy" className="dash-hub-card glass-card">
+            <span className="dash-hub-icon" aria-hidden="true">
+              <ShoppingCart size={22} />
+            </span>
+            <h2 className="dash-hub-title">Quick Buy</h2>
+            <p className="dash-hub-desc">
+              Buy DonutSMP coins with crypto through AutoBuy. Create a live invoice for your Minecraft username and
+              follow delivery.
+            </p>
+            <span className="dash-hub-meta">Live AutoBuy status</span>
+            <span className="dash-hub-action">
+              Open Quick Buy <ArrowRight size={16} />
             </span>
           </Link>
 

@@ -17,7 +17,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero signedIn={signedIn} />
+      <Hero />
       <StatsStrip />
       <HowItWorks signedIn={signedIn} />
       <Faq />

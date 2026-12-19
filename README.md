@@ -2,15 +2,15 @@
 
 A Vercel-ready Next.js app for selling DonutSMP coins for Litecoin (LTC) or Solana (SOL) through AutoSell's API, and buying DonutSMP coins with crypto through AutoBuy's API (Quick Buy).
 
-Visitors can browse live rates, limits and anonymous recent payouts on the marketing page, or use the public Quick Buy page to buy DonutSMP coins with crypto. To sell, they create a free account, link their DonutSMP Minecraft usernames with payout wallets, and use a private dashboard to get in-game `/pay` commands, follow payouts live and review their own transaction history.
+Visitors can browse live rates, limits and anonymous recent payouts on the marketing page. To sell or buy, they create a free account and open their private dashboard: selling gives in-game `/pay` commands with live payout tracking, and Quick Buy lets them buy DonutSMP coins with crypto.
 
 ## Features
 
 - **Marketing page** — live rate, limits, coin availability and recent payouts (coin, amount and time only — never usernames), how-it-works and FAQ.
 - **Accounts** — username + password sign up, sign in and sign out, with session cookies.
-- **Dashboard** — a private hub with three shortcuts: quick sell, linked accounts and transactions. Account overview, session sign-out and live AutoSell status stay one click away.
+- **Dashboard** — a private hub with four shortcuts: quick sell, Quick Buy, linked accounts and transactions. Account overview, session sign-out and live AutoSell status stay one click away.
 - **Quick sell page (`/sell`)** — a dedicated selling page: pick any linked Minecraft account, add another account or a missing LTC/SOL wallet, enter an amount and get the live in-game `/pay` command with order tracking.
-- **Quick Buy page (`/buy`)** — buy DonutSMP coins with crypto through AutoBuy: live selling status, coin picker from the live status, exact Minecraft username, optional fixed amount in the selected coin, a real invoice with address, maximum and expiry countdown, and live order tracking. No website account is required; signed-in visitors can pick from their own linked usernames. Guests get an httpOnly buyer cookie so only they can read their order.
+- **Quick Buy page (`/buy`, opened from the dashboard)** — buy DonutSMP coins with crypto through AutoBuy: live selling status, coin picker from the live status, exact Minecraft username, optional fixed amount in the selected coin, a real invoice with address, maximum and expiry countdown, and live order tracking. Signed-in visitors can pick from their own linked usernames; guests opening the page directly still get an httpOnly buyer cookie so only they can read their order.
 - **Linked accounts page (`/accounts`)** — a dedicated account page: link new usernames, add or edit LTC/SOL payout wallets, change the preferred payout coin, copy wallets and unlink accounts.
 - **Transactions page (`/transactions`)** — a dedicated history page: every sale and payout from your linked accounts with per-account filtering, live order status and manual refresh.
 - **Multiple linked Minecraft accounts (payment first)** — each account can hold one wallet per coin (LTC/SOL) and a preferred payout coin. Add as many Minecraft accounts as you need from the linked accounts page or quick sell; every coin option appears for each account. To link a new account, the player must first make a real in-game payment from it (a real sale paid to the saved wallet) and can choose their own linking payment amount within the live minimum and per-payment maximum, so they can sell more than the minimum while linking. AutoSell's `/pay` verification-code flow is still handled when AutoSell requires it. Wallet edits and adding a missing wallet for an account you already own are immediate.
@@ -128,7 +128,7 @@ app/
   accounts/                Dedicated linked Minecraft accounts page
   transactions/            Dedicated transactions page
   sell/                    Dedicated quick sell page (server component shell)
-  buy/                     Public Quick Buy page (server component shell)
+  buy/                     Quick Buy page (opened from the dashboard)
   api/                     Route handlers (auth, igns, sell, sales, status, activity, autobuy)
   styles/                  base, sell, tracker, buy, sections, auth, dashboard, responsive
 components/

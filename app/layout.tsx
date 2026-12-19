@@ -34,9 +34,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ender's AutoSell — Sell or Buy DonutSMP Coins With Crypto",
+  title: "Ender's AutoSell — Sell DonutSMP Coins With Crypto",
   description:
-    "Create your Ender's AutoSell account, link your DonutSMP usernames and sell your balance for Litecoin (LTC) or Solana (SOL) directly to your wallet — or buy DonutSMP coins with crypto through Quick Buy with live invoices and delivery tracking.",
+    "Create your Ender's AutoSell account, link your DonutSMP usernames and sell your balance for Litecoin (LTC) or Solana (SOL) directly to your wallet — with live rates, secure accounts and real-time tracking.",
   applicationName: "Ender's AutoSell",
   keywords: [
     "Ender's AutoSell",
@@ -45,10 +45,7 @@ export const metadata: Metadata = {
     "DonutSMP AutoSell",
     "sell DonutSMP money",
     "sell DonutSMP coins",
-    "buy DonutSMP coins",
     "DonutSMP to crypto",
-    "Quick Buy",
-    "AutoBuy",
     "Minecraft crypto",
     "Litecoin",
     "Solana",
@@ -60,17 +57,17 @@ export const metadata: Metadata = {
     apple: "/ender-autosell.webp",
   },
   openGraph: {
-    title: "Ender's AutoSell — Sell or Buy DonutSMP Coins With Crypto",
+    title: "Ender's AutoSell — Sell DonutSMP Coins With Crypto",
     description:
-      "Link your DonutSMP usernames and sell your balance for Litecoin or Solana — or buy DonutSMP coins with crypto through Quick Buy. Live rates, secure accounts, real-time tracking.",
+      "Link your DonutSMP usernames and sell your balance for Litecoin or Solana. Live rates, secure accounts, real-time tracking.",
     siteName: "Ender's AutoSell",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ender's AutoSell — Sell or Buy DonutSMP Coins With Crypto",
+    title: "Ender's AutoSell — Sell DonutSMP Coins With Crypto",
     description:
-      "Link your DonutSMP usernames and sell your balance for Litecoin or Solana — or buy DonutSMP coins with crypto through Quick Buy. Live rates, secure accounts, real-time tracking.",
+      "Link your DonutSMP usernames and sell your balance for Litecoin or Solana. Live rates, secure accounts, real-time tracking.",
   },
   robots: { index: true, follow: true },
 };
